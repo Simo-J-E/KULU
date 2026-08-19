@@ -1,0 +1,5 @@
+import { NavLink, Outlet } from 'react-router-dom'
+import { useAuth } from '../auth/AuthProvider'
+import { MonthPicker } from './MonthPicker'
+const nav=[['/app','Overview'],['/transactions','Transactions'],['/budget','Budget'],['/shopping','Shopping'],['/analytics','Analytics']]
+export function Layout(){ const {signOut}=useAuth(); return <div className="app-shell"><aside className="sidebar"><NavLink to="/app" className="brand">KULU</NavLink><nav>{nav.map(([to,label])=><NavLink key={to} to={to} end={to==='/app'}>{label}</NavLink>)}</nav><div className="side-bottom"><NavLink to="/settings">Settings</NavLink><button className="text-btn" onClick={()=>void signOut()}>Sign out</button></div></aside><div className="main-wrap"><header className="topbar"><NavLink to="/app" className="brand mobile-brand">KULU</NavLink><MonthPicker/></header><main><Outlet/></main><nav className="mobile-nav">{[['/app','Overview'],['/transactions','Transactions'],['/shopping','Shopping'],['/settings','More']].map(([to,label])=><NavLink key={to} to={to}>{label}</NavLink>)}</nav></div></div> }

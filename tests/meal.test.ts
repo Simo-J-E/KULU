@@ -1,0 +1,2 @@
+import { describe,expect,it } from 'vitest'; import { mealSchema } from '../src/lib/meal'
+describe('meal schema',()=>{it('accepts a structured meal',()=>{expect(mealSchema.safeParse({title:'Lasagne',servings:4,estimatedCost:{min:9,max:13,currency:'EUR'},ingredients:[{name:'Minced beef',quantity:400,unit:'g',category:'Meat',optional:false}]}).success).toBe(true)});it('rejects malformed meal',()=>expect(mealSchema.safeParse({title:'x'}).success).toBe(false))})
