@@ -1,3 +1,16 @@
+export type Profile = {
+  id: string
+  display_name: string | null
+  currency: string
+  locale: string
+  theme: string
+  week_starts_on: number
+  onboarding_completed: boolean
+  available_money_cents: number
+  monthly_income_cents: number
+  savings_goal_cents: number
+}
+
 export type Category = {
   id: string
   name: string

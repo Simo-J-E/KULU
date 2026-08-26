@@ -7,6 +7,10 @@ create table public.profiles (
   locale text not null default 'en-FI',
   theme text not null default 'system' check (theme in ('system','light','dark')),
   week_starts_on integer not null default 1 check (week_starts_on between 0 and 6),
+  onboarding_completed boolean not null default false,
+  available_money_cents bigint not null default 0,
+  monthly_income_cents bigint not null default 0 check (monthly_income_cents >= 0),
+  savings_goal_cents bigint not null default 0 check (savings_goal_cents >= 0),
   created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
 create table public.categories (
@@ -71,6 +75,39 @@ create table public.ai_usage (
 create index transactions_user_date_idx on public.transactions(user_id,transaction_date desc);
 create index shopping_items_list_idx on public.shopping_items(shopping_list_id,sort_order);
 create index ai_usage_user_time_idx on public.ai_usage(user_id,created_at desc);
+
+create or replace function public.sync_available_money_from_transaction() returns trigger
+language plpgsql security definer set search_path=public as $$
+begin
+  if tg_op = 'INSERT' then
+    update public.profiles
+      set available_money_cents = available_money_cents - new.amount_cents, updated_at = now()
+      where id = new.user_id;
+    return new;
+  elsif tg_op = 'DELETE' then
+    update public.profiles
+      set available_money_cents = available_money_cents + old.amount_cents, updated_at = now()
+      where id = old.user_id;
+    return old;
+  end if;
+
+  if old.user_id = new.user_id then
+    update public.profiles
+      set available_money_cents = available_money_cents + old.amount_cents - new.amount_cents, updated_at = now()
+      where id = new.user_id;
+  else
+    update public.profiles
+      set available_money_cents = available_money_cents + old.amount_cents, updated_at = now()
+      where id = old.user_id;
+    update public.profiles
+      set available_money_cents = available_money_cents - new.amount_cents, updated_at = now()
+      where id = new.user_id;
+  end if;
+  return new;
+end; $$;
+create trigger transactions_sync_available_money
+after insert or update or delete on public.transactions
+for each row execute procedure public.sync_available_money_from_transaction();
 
 create or replace function public.handle_new_user() returns trigger language plpgsql security definer set search_path=public as $$
 begin
